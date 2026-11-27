@@ -13,7 +13,8 @@ add_executable(MenuLoader
     src/autostart.cpp 
     src/injector.cpp
 )
-target_link_libraries(MenuLoader PRIVATE user32 kernel32 psapi dwmapi gdi32 comctl32)
+# Добавили msimg32
+target_link_libraries(MenuLoader PRIVATE user32 kernel32 psapi dwmapi gdi32 comctl32 msimg32)
 
 add_library(RobloxCheat SHARED 
     dll/RobloxCheat.cpp 
