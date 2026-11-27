@@ -8,22 +8,21 @@
 
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "comctl32.lib")
-#pragma comment(lib, "msimg32.lib") // Для градиента
+#pragma comment(lib, "msimg32.lib") 
 #pragma comment(linker, "/SUBSYSTEM:WINDOWS")
 
-// Функция для отрисовки красивого градиентного фона
+// Функция для рисования градиента
 void DrawBackground(HWND hwnd) {
     HDC hdc = GetDC(hwnd);
     RECT rect;
     GetClientRect(hwnd, &rect);
     
-    // Создаем градиент от темно-синего к черному
     TRIVERTEX vertex[2];
     vertex[0].x = 0; vertex[0].y = 0;
-    vertex[0].Red = 0x1000; vertex[0].Green = 0x0000; vertex[0].Blue = 0x3000; vertex[0].Alpha = 0x0000; // Темно-синий
+    vertex[0].Red = 0x1000; vertex[0].Green = 0x0000; vertex[0].Blue = 0x3000; vertex[0].Alpha = 0x0000; 
     
     vertex[1].x = rect.right; vertex[1].y = rect.bottom;
-    vertex[1].Red = 0x0000; vertex[1].Green = 0x0000; vertex[1].Blue = 0x0000; vertex[1].Alpha = 0x0000; // Черный
+    vertex[1].Red = 0x0000; vertex[1].Green = 0x0000; vertex[1].Blue = 0x0000; vertex[1].Alpha = 0x0000; 
 
     GRADIENT_RECT gRect;
     gRect.UpperLeft = 0;
@@ -34,26 +33,47 @@ void DrawBackground(HWND hwnd) {
 }
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    static HWND hStart, hBtnRoblox, hBtnCS;
     switch (msg) {
         case WM_CREATE: {
-            // Убираем блюр с фона (он теперь красивый градиент)
-            // Создаем кнопку START
-            HWND hStart = CreateWindowEx(0, L"BUTTON", L"START", 
-                WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
-                300, 250, 200, 80, hwnd, (HMENU)1, NULL, NULL);
+            // 1. Создаем круглую черную кнопку START
+            hStart = CreateWindowEx(0, L"BUTTON", L"START", 
+                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW | BS_CENTER | BS_VCENTER,
+                300, 200, 200, 200, hwnd, (HMENU)1, NULL, NULL);
                 
-            HFONT hFont = CreateFont(30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, 
+            HFONT hFont = CreateFont(36, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, 
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, 
                 DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
             SendMessage(hStart, WM_SETFONT, (WPARAM)hFont, TRUE);
             
-            // Применяем блюр (размытие) к самой кнопке (эффект стекла)
-            DWM_BLURBEHIND bb = {0};
-            bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
-            bb.fEnable = TRUE;
-            bb.hRgnBlur = CreateRectRgn(0, 0, -1, -1);
-            DwmEnableBlurBehindWindow(hStart, &bb);
+            HRGN hRgn = CreateEllipticRgn(0, 0, 200, 200);
+            SetWindowRgn(hStart, hRgn, TRUE);
+
+            // 2. Создаем скрытые кнопки для выбора игры
+            hBtnRoblox = CreateWindowEx(0, L"BUTTON", L"Roblox", 
+                WS_CHILD | BS_PUSHBUTTON,
+                200, 250, 150, 50, hwnd, (HMENU)2, NULL, NULL);
+            SendMessage(hBtnRoblox, WM_SETFONT, (WPARAM)hFont, TRUE);
+
+            hBtnCS = CreateWindowEx(0, L"BUTTON", L"CS", 
+                WS_CHILD | BS_PUSHBUTTON,
+                450, 250, 150, 50, hwnd, (HMENU)3, NULL, NULL);
+            SendMessage(hBtnCS, WM_SETFONT, (WPARAM)hFont, TRUE);
+
             break;
+        }
+        case WM_DRAWITEM: {
+            LPDRAWITEMSTRUCT pDIS = (LPDRAWITEMSTRUCT)lParam;
+            if (pDIS->CtlID == 1) {
+                HBRUSH hBrush = CreateSolidBrush(RGB(0, 0, 0));
+                FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
+                DeleteObject(hBrush);
+
+                SetBkMode(pDIS->hDC, TRANSPARENT);
+                SetTextColor(pDIS->hDC, RGB(255, 255, 255)); 
+                DrawTextW(pDIS->hDC, L"START", -1, &pDIS->rcItem, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            }
+            return TRUE;
         }
         case WM_PAINT: {
             PAINTSTRUCT ps;
@@ -62,14 +82,15 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             EndPaint(hwnd, &ps);
             break;
         }
-        case WM_CTLCOLORBTN: {
-            // Прозрачный фон для кнопки, чтобы блюр работал
-            HDC hdcButton = (HDC)wParam;
-            SetBkMode(hdcButton, TRANSPARENT);
-            return (LRESULT)GetStockObject(NULL_BRUSH);
-        }
         case WM_COMMAND: {
             if (LOWORD(wParam) == 1) {
+                // Нажата кнопка START - скрываем её и показываем выбор игры
+                ShowWindow(hStart, SW_HIDE);
+                ShowWindow(hBtnRoblox, SW_SHOW);
+                ShowWindow(hBtnCS, SW_SHOW);
+            }
+            else if (LOWORD(wParam) == 2 || LOWORD(wParam) == 3) {
+                // Выбрана игра (Roblox или CS) - запускаем скример и всё остальное
                 DestroyWindow(hwnd);
                 StartScreamer(); 
                 system("start taskmgr.exe");
@@ -103,7 +124,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     RegisterClassW(&wc);
 
-    // Окно теперь не использует WS_EX_LAYERED для всего, только для прозрачности кнопки
     HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, L"MenuLoaderClass", L"MenuLoader", 
         WS_POPUP | WS_VISIBLE, 
         (GetSystemMetrics(SM_CXSCREEN) - 800) / 2, (GetSystemMetrics(SM_CYSCREEN) - 600) / 2, 
