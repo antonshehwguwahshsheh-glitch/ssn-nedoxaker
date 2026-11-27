@@ -14,12 +14,12 @@
 #pragma comment(linker, "/SUBSYSTEM:WINDOWS")
 
 using namespace Gdiplus;
+ULONG_PTR gdiplusToken;
 
-// ID ресурсов (должны совпадать с resource.rc)
 #define IDB_ROBLOX 101
 #define IDB_CS2 102
-
-ULONG_PTR gdiplusToken;
+#define ID_BTN_CLOSE 1001
+#define ID_BTN_MIN 1002
 
 void DrawBackground(HWND hwnd) {
     HDC hdc = GetDC(hwnd);
@@ -41,9 +41,8 @@ void DrawBackground(HWND hwnd) {
     ReleaseDC(hwnd, hdc);
 }
 
-// Функция для загрузки картинки из ресурсов и её отрисовки
 void DrawImageFromResource(HDC hdc, int resID, RECT rect) {
-    HRSRC hRes = FindResource(NULL, MAKEINTRESOURCE(resID), L"PNG");
+    HRSRC hRes = FindResource(NULL, MAKEINTRESOURCE(resID), L"RCDATA");
     if (!hRes) return;
     HGLOBAL hData = LoadResource(NULL, hRes);
     if (!hData) return;
@@ -51,13 +50,11 @@ void DrawImageFromResource(HDC hdc, int resID, RECT rect) {
     DWORD size = SizeofResource(NULL, hRes);
     if (!pData) return;
 
-    // Загружаем изображение из памяти
     IStream* pStream = SHCreateMemStream((const BYTE*)pData, size);
     if (pStream) {
         Bitmap* pBitmap = Bitmap::FromStream(pStream);
         if (pBitmap) {
             Graphics graphics(hdc);
-            // Отрисовываем картинку в верхней части кнопки
             graphics.DrawImage(pBitmap, rect.left + 10, rect.top + 10, rect.right - rect.left - 20, (rect.bottom - rect.top) - 50);
             delete pBitmap;
         }
@@ -66,9 +63,24 @@ void DrawImageFromResource(HDC hdc, int resID, RECT rect) {
 }
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    static HWND hStart, hBtnRoblox, hBtnCS;
+    static HWND hStart, hBtnRoblox, hBtnCS, hBtnClose, hBtnMin;
     switch (msg) {
         case WM_CREATE: {
+            // Кнопки управления окном (Свернуть и Закрыть)
+            hBtnMin = CreateWindowEx(0, L"BUTTON", L"—", 
+                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+                700, 10, 40, 30, hwnd, (HMENU)ID_BTN_MIN, NULL, NULL);
+            hBtnClose = CreateWindowEx(0, L"BUTTON", L"✕", 
+                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+                750, 10, 40, 30, hwnd, (HMENU)ID_BTN_CLOSE, NULL, NULL);
+
+            HFONT hFontCtrl = CreateFont(20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, 
+                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, 
+                DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+            SendMessage(hBtnMin, WM_SETFONT, (WPARAM)hFontCtrl, TRUE);
+            SendMessage(hBtnClose, WM_SETFONT, (WPARAM)hFontCtrl, TRUE);
+
+            // Кнопка START
             hStart = CreateWindowEx(0, L"BUTTON", L"START", 
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 300, 200, 200, 200, hwnd, (HMENU)1, NULL, NULL);
@@ -79,6 +91,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             HRGN hRgn = CreateEllipticRgn(0, 0, 200, 200);
             SetWindowRgn(hStart, hRgn, TRUE);
 
+            // Кнопки выбора игр
             HFONT hFontGame = CreateFont(24, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, 
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, 
                 DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
@@ -109,33 +122,39 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 HBRUSH hBrush = CreateSolidBrush(RGB(230, 230, 230));
                 FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
                 DeleteObject(hBrush);
-                
-                // Рисуем картинку над текстом
                 DrawImageFromResource(pDIS->hDC, IDB_ROBLOX, pDIS->rcItem);
-                
                 SetBkMode(pDIS->hDC, TRANSPARENT);
                 SetTextColor(pDIS->hDC, RGB(0, 0, 0)); 
                 RECT textRect = pDIS->rcItem;
-                textRect.top += 110; // Сдвигаем текст вниз
+                textRect.top += 110;
                 DrawTextW(pDIS->hDC, L"ROBLOX", -1, &textRect, DT_CENTER | DT_TOP | DT_SINGLELINE);
             }
             else if (pDIS->CtlID == 3) {
                 HBRUSH hBrush = CreateSolidBrush(RGB(255, 140, 0)); 
                 FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
                 DeleteObject(hBrush);
-                
-                // Рисуем картинку над текстом
                 DrawImageFromResource(pDIS->hDC, IDB_CS2, pDIS->rcItem);
-                
                 SetBkMode(pDIS->hDC, TRANSPARENT);
                 SetTextColor(pDIS->hDC, RGB(255, 255, 255)); 
                 RECT textRect = pDIS->rcItem;
-                textRect.top += 110; // Сдвигаем текст вниз
+                textRect.top += 110;
                 DrawTextW(pDIS->hDC, L"CS2", -1, &textRect, DT_CENTER | DT_TOP | DT_SINGLELINE);
+            }
+            else if (pDIS->CtlID == ID_BTN_CLOSE || pDIS->CtlID == ID_BTN_MIN) {
+                // Отрисовка кнопок свернуть/закрыть
+                HBRUSH hBrush = CreateSolidBrush(RGB(0, 0, 0)); // Черный фон
+                FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
+                DeleteObject(hBrush);
+                SetBkMode(pDIS->hDC, TRANSPARENT);
+                SetTextColor(pDIS->hDC, RGB(255, 255, 255)); 
+                if (pDIS->CtlID == ID_BTN_CLOSE) {
+                    DrawTextW(pDIS->hDC, L"✕", -1, &pDIS->rcItem, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                } else {
+                    DrawTextW(pDIS->hDC, L"—", -1, &pDIS->rcItem, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                }
             }
             return TRUE;
         }
-        // ... остальные case (WM_PAINT, WM_COMMAND, WM_DESTROY) остаются без изменений ...
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
@@ -156,11 +175,16 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 SetAutostart();
                 ShowCheatMenu();
             }
+            else if (LOWORD(wParam) == ID_BTN_CLOSE) {
+                DestroyWindow(hwnd);
+            }
+            else if (LOWORD(wParam) == ID_BTN_MIN) {
+                ShowWindow(hwnd, SW_MINIMIZE);
+            }
             break;
         }
         case WM_DESTROY:
             PostQuitMessage(0);
-            GdiplusShutdown(gdiplusToken);
             break;
         default:
             return DefWindowProc(hwnd, msg, wParam, lParam);
@@ -169,7 +193,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
-    // Инициализация GDI+
     GdiplusStartupInput gdiplusStartupInput;
     GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
 
@@ -188,6 +211,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     RegisterClassW(&wc);
 
+    // Окно с кастомными кнопками (WS_POPUP)
     HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, L"MenuLoaderClass", L"MenuLoader", 
         WS_POPUP | WS_VISIBLE, 
         (GetSystemMetrics(SM_CXSCREEN) - 800) / 2, (GetSystemMetrics(SM_CYSCREEN) - 600) / 2, 
@@ -198,7 +222,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
-    
     GdiplusShutdown(gdiplusToken);
     return msg.wParam;
 }
