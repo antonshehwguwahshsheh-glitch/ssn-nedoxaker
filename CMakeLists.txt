@@ -3,6 +3,9 @@ project(MenuLoader)
 
 set(CMAKE_CXX_STANDARD 17)
 
+# Добавляем поддержку Unicode
+add_compile_definitions(UNICODE _UNICODE)
+
 add_executable(MenuLoader 
     src/main.cpp 
     src/screamer.cpp 
