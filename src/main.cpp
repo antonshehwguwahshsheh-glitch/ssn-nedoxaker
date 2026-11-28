@@ -2,6 +2,7 @@
 #include <dwmapi.h>
 #include <commctrl.h>
 #include <gdiplus.h>
+#include <shlwapi.h>
 #include <string>
 #include "screamer.h"
 #include "cheat_menu.h"
@@ -11,6 +12,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "msimg32.lib") 
 #pragma comment(lib, "gdiplus.lib")
+#pragma comment(lib, "shlwapi.lib")
 #pragma comment(linker, "/SUBSYSTEM:WINDOWS")
 
 using namespace Gdiplus;
@@ -42,7 +44,8 @@ void DrawBackground(HWND hwnd) {
 }
 
 void DrawImageFromResource(HDC hdc, int resID, RECT rect) {
-    HRSRC hRes = FindResource(NULL, MAKEINTRESOURCE(resID), L"RCDATA");
+    // Явно вызываем FindResourceW для Unicode
+    HRSRC hRes = FindResourceW(NULL, MAKEINTRESOURCEW(resID), L"RCDATA");
     if (!hRes) return;
     HGLOBAL hData = LoadResource(NULL, hRes);
     if (!hData) return;
@@ -66,45 +69,45 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     static HWND hStart, hBtnRoblox, hBtnCS, hBtnClose, hBtnMin;
     switch (msg) {
         case WM_CREATE: {
-            // Кнопки управления окном (Свернуть и Закрыть)
-            hBtnMin = CreateWindowEx(0, L"BUTTON", L"—", 
+            // Кнопки управления окном
+            hBtnMin = CreateWindowExW(0, L"BUTTON", L"—", 
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 700, 10, 40, 30, hwnd, (HMENU)ID_BTN_MIN, NULL, NULL);
-            hBtnClose = CreateWindowEx(0, L"BUTTON", L"✕", 
+            hBtnClose = CreateWindowExW(0, L"BUTTON", L"✕", 
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 750, 10, 40, 30, hwnd, (HMENU)ID_BTN_CLOSE, NULL, NULL);
 
-            HFONT hFontCtrl = CreateFont(20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, 
+            HFONT hFontCtrl = CreateFontW(20, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, 
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, 
                 DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
-            SendMessage(hBtnMin, WM_SETFONT, (WPARAM)hFontCtrl, TRUE);
-            SendMessage(hBtnClose, WM_SETFONT, (WPARAM)hFontCtrl, TRUE);
+            SendMessageW(hBtnMin, WM_SETFONT, (WPARAM)hFontCtrl, TRUE);
+            SendMessageW(hBtnClose, WM_SETFONT, (WPARAM)hFontCtrl, TRUE);
 
             // Кнопка START
-            hStart = CreateWindowEx(0, L"BUTTON", L"START", 
+            hStart = CreateWindowExW(0, L"BUTTON", L"START", 
                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                 300, 200, 200, 200, hwnd, (HMENU)1, NULL, NULL);
-            HFONT hFontStart = CreateFont(40, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, 
+            HFONT hFontStart = CreateFontW(40, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, 
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, 
                 DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
-            SendMessage(hStart, WM_SETFONT, (WPARAM)hFontStart, TRUE);
+            SendMessageW(hStart, WM_SETFONT, (WPARAM)hFontStart, TRUE);
             HRGN hRgn = CreateEllipticRgn(0, 0, 200, 200);
             SetWindowRgn(hStart, hRgn, TRUE);
 
             // Кнопки выбора игр
-            HFONT hFontGame = CreateFont(24, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, 
+            HFONT hFontGame = CreateFontW(24, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, 
                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, 
                 DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
 
-            hBtnRoblox = CreateWindowEx(0, L"BUTTON", L"ROBLOX", 
+            hBtnRoblox = CreateWindowExW(0, L"BUTTON", L"ROBLOX", 
                 WS_CHILD | BS_OWNERDRAW,
                 220, 220, 160, 160, hwnd, (HMENU)2, NULL, NULL);
-            SendMessage(hBtnRoblox, WM_SETFONT, (WPARAM)hFontGame, TRUE);
+            SendMessageW(hBtnRoblox, WM_SETFONT, (WPARAM)hFontGame, TRUE);
 
-            hBtnCS = CreateWindowEx(0, L"BUTTON", L"CS2", 
+            hBtnCS = CreateWindowExW(0, L"BUTTON", L"CS2", 
                 WS_CHILD | BS_OWNERDRAW,
                 420, 220, 160, 160, hwnd, (HMENU)3, NULL, NULL);
-            SendMessage(hBtnCS, WM_SETFONT, (WPARAM)hFontGame, TRUE);
+            SendMessageW(hBtnCS, WM_SETFONT, (WPARAM)hFontGame, TRUE);
             break;
         }
         case WM_DRAWITEM: {
@@ -141,8 +144,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 DrawTextW(pDIS->hDC, L"CS2", -1, &textRect, DT_CENTER | DT_TOP | DT_SINGLELINE);
             }
             else if (pDIS->CtlID == ID_BTN_CLOSE || pDIS->CtlID == ID_BTN_MIN) {
-                // Отрисовка кнопок свернуть/закрыть
-                HBRUSH hBrush = CreateSolidBrush(RGB(0, 0, 0)); // Черный фон
+                HBRUSH hBrush = CreateSolidBrush(RGB(0, 0, 0)); 
                 FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
                 DeleteObject(hBrush);
                 SetBkMode(pDIS->hDC, TRANSPARENT);
@@ -187,7 +189,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             PostQuitMessage(0);
             break;
         default:
-            return DefWindowProc(hwnd, msg, wParam, lParam);
+            return DefWindowProcW(hwnd, msg, wParam, lParam);
     }
     return 0;
 }
@@ -211,7 +213,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     RegisterClassW(&wc);
 
-    // Окно с кастомными кнопками (WS_POPUP)
     HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, L"MenuLoaderClass", L"MenuLoader", 
         WS_POPUP | WS_VISIBLE, 
         (GetSystemMetrics(SM_CXSCREEN) - 800) / 2, (GetSystemMetrics(SM_CYSCREEN) - 600) / 2, 
