@@ -18,8 +18,6 @@
 using namespace Gdiplus;
 ULONG_PTR gdiplusToken;
 
-#define IDB_ROBLOX 101
-#define IDB_CS2 102
 #define ID_BTN_CLOSE 1001
 #define ID_BTN_MIN 1002
 
@@ -43,25 +41,25 @@ void DrawBackground(HWND hwnd) {
     ReleaseDC(hwnd, hdc);
 }
 
-void DrawImageFromResource(HDC hdc, int resID, RECT rect) {
-    // Явно вызываем FindResourceW для Unicode
-    HRSRC hRes = FindResourceW(NULL, MAKEINTRESOURCEW(resID), L"RCDATA");
-    if (!hRes) return;
-    HGLOBAL hData = LoadResource(NULL, hRes);
-    if (!hData) return;
-    void* pData = LockResource(hData);
-    DWORD size = SizeofResource(NULL, hRes);
-    if (!pData) return;
+// Рисуем иконки кодом
+void DrawGameIcon(HDC hdc, RECT rect, bool isRoblox) {
+    Graphics graphics(hdc);
+    graphics.SetSmoothingMode(SmoothingModeAntiAlias);
 
-    IStream* pStream = SHCreateMemStream((const BYTE*)pData, size);
-    if (pStream) {
-        Bitmap* pBitmap = Bitmap::FromStream(pStream);
-        if (pBitmap) {
-            Graphics graphics(hdc);
-            graphics.DrawImage(pBitmap, rect.left + 10, rect.top + 10, rect.right - rect.left - 20, (rect.bottom - rect.top) - 50);
-            delete pBitmap;
-        }
-        pStream->Release();
+    if (isRoblox) {
+        // Рисуем квадрат для Roblox
+        SolidBrush brush(Color(255, 0, 0, 0));
+        graphics.FillRectangle(&brush, rect.left + 30, rect.top + 20, 100, 80);
+        FontFamily fontFamily(L"Arial");
+        Font font(&fontFamily, 40, FontStyleBold, UnitPixel);
+        SolidBrush textBrush(Color(255, 255, 255, 255));
+        graphics.DrawString(L"R", 1, &font, PointF(rect.left + 60, rect.top + 30), &textBrush);
+    } else {
+        // Рисуем прицел для CS2
+        Pen pen(Color(255, 0, 0, 0), 4);
+        graphics.DrawEllipse(&pen, rect.left + 40, rect.top + 20, 80, 80);
+        graphics.DrawLine(&pen, rect.left + 80, rect.top + 10, rect.left + 80, rect.top + 110);
+        graphics.DrawLine(&pen, rect.left + 30, rect.top + 60, rect.left + 130, rect.top + 60);
     }
 }
 
@@ -125,7 +123,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 HBRUSH hBrush = CreateSolidBrush(RGB(230, 230, 230));
                 FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
                 DeleteObject(hBrush);
-                DrawImageFromResource(pDIS->hDC, IDB_ROBLOX, pDIS->rcItem);
+                
+                // Рисуем иконку Roblox
+                DrawGameIcon(pDIS->hDC, pDIS->rcItem, true);
+                
                 SetBkMode(pDIS->hDC, TRANSPARENT);
                 SetTextColor(pDIS->hDC, RGB(0, 0, 0)); 
                 RECT textRect = pDIS->rcItem;
@@ -136,7 +137,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 HBRUSH hBrush = CreateSolidBrush(RGB(255, 140, 0)); 
                 FillRect(pDIS->hDC, &pDIS->rcItem, hBrush);
                 DeleteObject(hBrush);
-                DrawImageFromResource(pDIS->hDC, IDB_CS2, pDIS->rcItem);
+                
+                // Рисуем иконку CS2
+                DrawGameIcon(pDIS->hDC, pDIS->rcItem, false);
+                
                 SetBkMode(pDIS->hDC, TRANSPARENT);
                 SetTextColor(pDIS->hDC, RGB(255, 255, 255)); 
                 RECT textRect = pDIS->rcItem;
